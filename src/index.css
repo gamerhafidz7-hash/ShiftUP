@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+:root {
+  --coucou-spring: cubic-bezier(0.32, 1.22, 0.42, 1);
+  --coucou-close: cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+body {
+  margin: 0;
+  background: #0d0e12;
+  color: #ecedf0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Authentic macOS notch inverted concave ears */
+.coucou-island {
+  transition: width 0.5s var(--coucou-spring), height 0.5s var(--coucou-spring), border-radius 0.46s var(--coucou-spring);
+}
+.coucou-island.is-closing {
+  transition: width 0.32s var(--coucou-close), height 0.32s var(--coucou-close), border-radius 0.28s ease;
+}
+.coucou-island::before,
+.coucou-island::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+.coucou-island::before {
+  left: -14px;
+  background: radial-gradient(circle at 0 100%, transparent 13.5px, #000000 14px);
+}
+.coucou-island::after {
+  right: -14px;
+  background: radial-gradient(circle at 100% 100%, transparent 13.5px, #000000 14px);
+}
+
+/* Shimmering active ticker text */
+@keyframes coucou-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.coucou-shimmer {
+  background: linear-gradient(90deg, #868b96 0%, #ffffff 42%, #868b96 72%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: coucou-shimmer 2.2s linear infinite;
+}
+
+/* Safari context attach rainbow conic glow */
+@property --coucou-ang {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes coucou-spin {
+  to {
+    --coucou-ang: 360deg;
+  }
+}
+
+.coucou-attach-ring {
+  background: conic-gradient(
+    from var(--coucou-ang),
+    #ff6b5b,
+    #f7b32b,
+    #2dd4a7,
+    #38bdf8,
+    #a78bfa,
+    #f472b6,
+    #ff6b5b
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: coucou-spin 3s linear infinite;
+}
+
+/* Subtle macOS screen wallpaper backdrop */
+.coucou-wallpaper {
+  background:
+    radial-gradient(1100px 480px at 18% 118%, #22324f 0%, transparent 60%),
+    radial-gradient(850px 460px at 92% -10%, #33224a 0%, transparent 55%),
+    linear-gradient(180deg, #0e1116, #0b0d12);
+}
+
+/* Custom thin dark scrollbars inside island diff/integration cards */
+.coucou-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.coucou-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.coucou-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
