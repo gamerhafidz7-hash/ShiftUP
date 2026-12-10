@@ -372,7 +372,13 @@ function planSection(status: HookStatus): HTMLElement {
 
 /** The plan people know, by provider. */
 const SUBSCRIPTION_NAMES: Record<string, string> = {
-  anthropic: "Claude", google: "Google Gemini", openai: "ChatGPT", cursor: "Cursor", copilot: "GitHub Copilot",
+  anthropic: "Claude",
+  google: "Google Gemini",
+  openai: "ChatGPT",
+  cursor: "Cursor",
+  copilot: "GitHub Copilot",
+  opencode: "OpenCode",
+  hermes: "Hermes",
 };
 
 /**
@@ -618,7 +624,7 @@ const CHAT_STRINGS = {
 };
 
 interface CloudDef {
-  id: "google" | "openai" | "openrouter";
+  id: "google" | "deepseek" | "openai" | "openrouter";
   name: string;
   placeholder: string;
   where: string;
@@ -626,6 +632,7 @@ interface CloudDef {
 
 const CLOUD: CloudDef[] = [
   { id: "google", name: "Google AI", placeholder: "AIza…", where: "aistudio.google.com" },
+  { id: "deepseek", name: "DeepSeek", placeholder: "sk-…", where: "platform.deepseek.com" },
   { id: "openai", name: "OpenAI", placeholder: "sk-…", where: "platform.openai.com" },
   { id: "openrouter", name: "OpenRouter", placeholder: "sk-or-…", where: "openrouter.ai/keys" },
 ];
@@ -635,7 +642,8 @@ function chatProvidersSection(
   keyChanged: (key: string, on: boolean) => void,
 ): HTMLElement {
   const list = h("div", { style: "display:flex;flex-direction:column;gap:8px" });
-  for (const def of CLOUD) {
+  const CLOUD_SHIFTUP = CLOUD.filter((def) => def.id === "google" || def.id === "deepseek");
+  for (const def of CLOUD_SHIFTUP) {
     const p = providerDef(def.id);
     const key = p.key!;
     const input = h("input", {
@@ -1062,7 +1070,6 @@ function generalSection(): HTMLElement {
     h("option", { value: "mochi", text: t("Mochi, as on a Mac without a notch") }),
     h("option", { value: "time", text: t("The time") }),
     h("option", { value: "datetime", text: t("The date and the time") }),
-    h("option", { value: "claude", text: t("Claude usage") }),
     h("option", { value: "music", text: t("What's playing") }),
     h("option", { value: "empty", text: t("Nothing, just the island") }),
     h("option", { value: "hidden", text: t("Hide the island") }),
@@ -1096,6 +1103,36 @@ function generalSection(): HTMLElement {
   });
   screen.addEventListener("change", () => {
     settings.screen = screen.value;
+    void save();
+  });
+
+  const position = h("select", {}) as HTMLSelectElement;
+  position.append(
+    h("option", { value: "top-center", text: t("Top center") }),
+    h("option", { value: "top-left", text: t("Top left (Corner)") }),
+    h("option", { value: "top-right", text: t("Top right (Corner)") }),
+  );
+  position.value = settings.islandPosition ?? "top-center";
+  position.addEventListener("change", () => {
+    settings.islandPosition = position.value as "top-center" | "top-left" | "top-right";
+    void save();
+  });
+
+  const opacity = h("input", {
+    type: "range",
+    min: "0.75",
+    max: "1",
+    step: "0.01",
+    value: String(settings.islandOpacity ?? 0.96),
+  }) as HTMLInputElement;
+  const opacityLabel = h("span", {
+    class: "hint tabular-nums",
+    text: `${Math.round((settings.islandOpacity ?? 0.96) * 100)}%`,
+  });
+  opacity.addEventListener("input", () => {
+    const v = Number(opacity.value);
+    settings.islandOpacity = v;
+    opacityLabel.textContent = `${Math.round(v * 100)}%`;
     void save();
   });
 
@@ -1156,10 +1193,25 @@ function generalSection(): HTMLElement {
       screen,
     ),
     h("div", { class: "row" },
+      h("label", { text: t("Island position") }),
+      position,
+    ),
+    h("div", { class: "row" },
+      h("label", { text: t("Island opacity") }),
+      opacity,
+      opacityLabel,
+    ),
+    h("div", { class: "row" },
+      h("label", { text: "Desktop Mochi" }),
+      toggle(Boolean(settings.desktopMochi?.onDesktop), (v) => {
+        settings.desktopMochi = { onDesktop: v, spot: settings.desktopMochi?.spot ?? null };
+        void save();
+      }),
+    ),
+    h("div", { class: "row" },
       h("label", { text: t("Launch at startup") }),
       autostart,
     ),
-    ...recapRows(),
     ...updateRows(toggle, version),
     languageRow(),
   );
@@ -1504,13 +1556,7 @@ let notchPage: PageId = "general";
 
 /** Reads what the sections of the Notch page show and draws them. */
 async function render() {
-  const status = (await Bridge.hooksStatus()) ?? {
-    installed: false, planRelayInstalled: false, settingsPath: "", hookPath: "", hookReady: false,
-  };
   const agents = await Bridge.agentHooksList();
-
-  const hasKey = (await Bridge.secretPresent("anthropic-api-key")) ?? false;
-  const claudeRelay = !hasKey && ((await Bridge.claudeReady()) ?? false);
   const shortcutReport = await Bridge.shortcutsStatus();
 
   const keys = [
@@ -1536,7 +1582,8 @@ async function render() {
     for (const redraw of declaredViews) redraw();
   };
   const chatKeys: Record<string, boolean> = {};
-  for (const def of CLOUD) {
+  const CLOUD_SHIFTUP = CLOUD.filter((def) => def.id === "google" || def.id === "deepseek");
+  for (const def of CLOUD_SHIFTUP) {
     const key = providerDef(def.id).key!;
     chatKeys[key] = (await Bridge.secretPresent(key)) ?? false;
   }
@@ -1546,13 +1593,15 @@ async function render() {
   localRedraw = null;
   shortcutsListener = null;
   generalSync = null;
+  void [
+    activePillsSection, integrationsSection, whatsappSections,
+    claudeSection, planSection, subscriptionsSection, apiSection, recapRows,
+  ];
   clear(root);
   const sections: Partial<Record<PageId, () => HTMLElement[]>> = {
     general: () => [generalSection()],
-    pills: () => [activePillsSection(connected)],
-    agents: () => [claudeSection(status), agentsSection(agents), planSection(status)],
-    chat: () => [subscriptionsSection(), apiSection(hasKey, claudeRelay), chatProvidersSection(chatKeys, keyChanged), localSection(customKey)],
-    integrations: () => [integrationsSection(present), ...whatsappSections()],
+    agents: () => [agentsSection(agents)],
+    chat: () => [chatProvidersSection(chatKeys, keyChanged), localSection(customKey)],
     phone: () => [phoneSection(settings.phoneLink ?? false, toggle, settings)],
     shortcuts: () => [shortcutsSection(shortcutReport)],
   };

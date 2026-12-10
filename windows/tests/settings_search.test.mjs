@@ -38,39 +38,27 @@ test("SettingsSearch - match against box, title, and labels (Mac contract parity
   assert.equal(m(""), null);
 });
 
-test("SettingsSearch - searchSettings searches entries across Flow, Notch and Mail", () => {
+test("SettingsSearch - searchSettings searches entries across ShiftUP settings", () => {
   const pageTitles = {
-    dictation: "Dictation",
-    flowsettings: "Settings",
     general: "General",
     agents: "Agents",
-    mailOverview: "Overview",
-    mailRules: "Rules",
-    mailBanned: "Banned words",
-    mailVIP: "VIP",
+    chat: "Chat",
+    phone: "Android phone",
+    shortcuts: "Shortcuts",
   };
   const getPageTitle = (p) => pageTitles[p] ?? p;
-
-  // Search by box name
-  const resKeys = searchSettings("keys", getPageTitle);
-  assert.ok(resKeys.length > 0);
-  assert.ok(resKeys.some((h) => h.entry.id === "flow.keys"));
-
-  // Search by term inside box
-  const resHandsfree = searchSettings("handsfree", getPageTitle);
-  assert.ok(resHandsfree.length > 0);
-  assert.ok(resHandsfree.some((h) => h.entry.id === "flow.keys"));
 
   // Search by sound in general
   const resSound = searchSettings("sound", getPageTitle);
   assert.ok(resSound.some((h) => h.entry.id === "general.sound"));
 
-  // Search Mail entries
-  const resMail = searchSettings("rules", getPageTitle);
-  assert.ok(resMail.some((h) => h.entry.id === "mail.rules"));
+  // Search by Antigravity in agents
+  const resAgy = searchSettings("antigravity", getPageTitle);
+  assert.ok(resAgy.some((h) => h.entry.id === "agents.antigravity"));
 
-  const resBanned = searchSettings("banned", getPageTitle);
-  assert.ok(resBanned.some((h) => h.entry.id === "mail.banned"));
+  // Search by Gemini in chat
+  const resGemini = searchSettings("gemini", getPageTitle);
+  assert.ok(resGemini.some((h) => h.entry.id === "chat.others"));
 
   // Empty query returns empty array
   assert.deepEqual(searchSettings("", getPageTitle), []);
@@ -81,7 +69,7 @@ test("SettingsSearch - searchSettings searches entries across Flow, Notch and Ma
 });
 
 test("SettingsSearch - SETTINGS_ENTRIES integrity and completeness", () => {
-  assert.ok(SETTINGS_ENTRIES.length >= 30, "must include complete set of hub settings");
+  assert.ok(SETTINGS_ENTRIES.length >= 10, "must include streamlined ShiftUP hub settings");
   const ids = new Set();
   for (const entry of SETTINGS_ENTRIES) {
     assert.ok(entry.id, "every entry must have an id");

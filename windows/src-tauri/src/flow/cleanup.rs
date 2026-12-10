@@ -19,7 +19,7 @@ const TIMEOUT: Duration = Duration::from_secs(4);
 const RELAY_TIMEOUT: Duration = Duration::from_secs(10);
 
 pub fn has_key() -> bool {
-    crate::claude::ready()
+    crate::gemini::has_key() || crate::claude::ready()
 }
 
 pub async fn clean(raw: &str, style: Style, app: Option<&str>, words: &[String]) -> String {
@@ -27,8 +27,21 @@ pub async fn clean(raw: &str, style: Style, app: Option<&str>, words: &[String])
         return raw.to_string();
     }
     let user = format!("<dictation>\n{raw}\n</dictation>");
-    let timeout = if crate::claude::uses_relay() { RELAY_TIMEOUT } else { TIMEOUT };
-    match crate::claude::complete(MODEL, &system(style, app, words), &user, 2048, timeout).await {
+    let sys = system(style, app, words);
+    let reply = if crate::gemini::has_key() {
+        crate::gemini::interactions::complete(
+            crate::gemini::MODEL_FAST,
+            &sys,
+            &user,
+            Some("low"),
+            Duration::from_secs(6),
+        )
+        .await
+    } else {
+        let timeout = if crate::claude::uses_relay() { RELAY_TIMEOUT } else { TIMEOUT };
+        crate::claude::complete(MODEL, &sys, &user, 2048, timeout).await
+    };
+    match reply {
         Ok(reply) => {
             let cleaned = reply.replace("<dictation>", "").replace("</dictation>", "").trim().to_string();
             if plausible(&cleaned, raw) {

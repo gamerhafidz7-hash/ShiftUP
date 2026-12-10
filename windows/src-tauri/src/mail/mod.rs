@@ -840,3 +840,15 @@ async fn execute(app: &AppHandle, id: &str, run: PlanRun) {
         emit_card(app, true);
     }
 }
+
+#[tauri::command]
+pub async fn mail_plan_gemini(query: String, context: String) -> Result<Value, String> {
+    let (prose, plan, error) = plan::generate_with_gemini(&query, &context).await?;
+    Ok(json!({
+        "prose": prose,
+        "hasPlan": plan.is_some(),
+        "summary": plan.as_ref().map(|p| p.summary.clone()),
+        "stepsCount": plan.as_ref().map(|p| p.steps.len()).unwrap_or(0),
+        "error": error,
+    }))
+}

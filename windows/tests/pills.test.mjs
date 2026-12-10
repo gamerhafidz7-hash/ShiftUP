@@ -49,7 +49,7 @@ test("the catalog holds the Mac's pills with the Claude Code label for Windows a
     ["integration_whatsapp", "WhatsApp", "#25D366", "service", "Integration"],
   ];
   assert.deepEqual(
-    PILL_CATALOG.filter((p) => !["integration_gitlab", "integration_gitea"].includes(p.id))
+    PILL_CATALOG.filter((p) => !["integration_gitlab", "integration_gitea", "ai_deepseek", "integration_ytmusic", "integration_crypto"].includes(p.id))
       .map((p) => [p.id, p.name, p.color, p.category, p.subtitle]),
     mac,
   );
@@ -110,13 +110,15 @@ test("this build leaves out what only macOS has", () => {
   }
   assert.ok(windows.includes("agent_claude-desktop"));
   assert.ok(linux.includes("agent_claude-desktop"));
-  // Mail is Outlook's, and Outlook is a Windows program.
+  // Mail and YouTube Music SMTC are Windows-only here.
   assert.ok(windows.includes("integration_mail"));
   assert.ok(!linux.includes("integration_mail"));
+  assert.ok(windows.includes("integration_ytmusic"));
+  assert.ok(!linux.includes("integration_ytmusic"));
   // Spotify: MPRIS on Linux, the system media controls on Windows.
   assert.ok(linux.includes("integration_spotify"));
   assert.ok(windows.includes("integration_spotify"));
-  assert.deepEqual(linux, windows.filter((id) => id !== "integration_mail"));
+  assert.deepEqual(linux, windows.filter((id) => id !== "integration_mail" && id !== "integration_ytmusic"));
 });
 
 test("Spotify: a service on both systems with nothing to set up", () => {
@@ -156,7 +158,7 @@ test("the main pill is a workspace tool that works here", () => {
   assert.deepEqual(mainPillChoices("linux").map((p) => p.id), [
     "integration_claude", "agent_cursor", "agent_antigravity", "agent_codex",
   ]);
-  assert.equal(DEFAULT_MAIN_PILL, "integration_claude");
+  assert.equal(DEFAULT_MAIN_PILL, "agent_antigravity");
 });
 
 test("hook-driven pills are the workspace tools and the agents with hooks", () => {
@@ -180,8 +182,8 @@ test("a live session names its tool next to the project", () => {
 
 test("a declaration from an older or edited settings file is made usable", () => {
   assert.deepEqual(
-    sanitizeDeclared({ mainPill: "integration_stripe", activeIntegrations: ["integration_claude", "x"] }, "linux"),
-    { mainPill: "integration_claude", activeIntegrations: [] },
+    sanitizeDeclared({ mainPill: "integration_stripe", activeIntegrations: ["agent_antigravity", "x"] }, "linux"),
+    { mainPill: "agent_antigravity", activeIntegrations: [] },
   );
   assert.deepEqual(
     sanitizeDeclared({ mainPill: "agent_cursor", activeIntegrations: ["agent_cursor", "integration_n8n", "integration_n8n", "integration_music"] }, "linux"),
@@ -190,10 +192,10 @@ test("a declaration from an older or edited settings file is made usable", () =>
   // No mainPill at all: a settings.json from before this version.
   assert.deepEqual(
     sanitizeDeclared({ activeIntegrations: ["integration_github"] }, "windows"),
-    { mainPill: "integration_claude", activeIntegrations: ["integration_github"] },
+    { mainPill: "agent_antigravity", activeIntegrations: ["integration_github"] },
   );
   assert.equal(sanitizeDeclared({ mainPill: "agent_claude-desktop", activeIntegrations: [] }, "windows").mainPill,
-    "integration_claude");
+    "agent_antigravity");
 });
 
 test("up to four pills next to the main one, never the main one itself", () => {
@@ -241,7 +243,7 @@ beforeEach(() => {
   State.tasks = [];
   State.focusId = null;
   State.os = "windows";
-  State.settings = { ...DEFAULT_SETTINGS };
+  State.settings = { ...DEFAULT_SETTINGS, mainPill: "integration_claude" };
 });
 
 const ids = () => State.tasks.map((t) => t.id);
@@ -256,14 +258,18 @@ test("the main pill always loads, the declared ones join it, and focus starts on
   assert.equal(State.tasks[1].color, "#8AB4F8");
 });
 
-test("an old settings file gets Claude Code as its main pill and keeps its integrations", () => {
-  State.settings = { ...DEFAULT_SETTINGS, mainPill: undefined };
+test("an old settings file gets Antigravity as its main pill and keeps its integrations", () => {
+  State.settings = {
+    ...DEFAULT_SETTINGS,
+    mainPill: undefined,
+    activeIntegrations: ["integration_resend", "integration_n8n", "integration_vercel", "integration_github"],
+  };
   State.loadIntegrationTasks();
   assert.deepEqual(ids(), [
-    "integration_claude", "integration_resend", "integration_n8n", "integration_vercel", "integration_github",
+    "agent_antigravity", "integration_resend", "integration_n8n", "integration_vercel", "integration_github",
   ]);
-  assert.equal(State.settings.mainPill, "integration_claude");
-  assert.equal(State.tasks[0].name, "Claude Code");
+  assert.equal(State.settings.mainPill, "agent_antigravity");
+  assert.equal(State.tasks[0].name, "Antigravity");
 });
 
 test("switching the main pill frees its slot and the old main pill goes when idle", () => {
@@ -345,4 +351,10 @@ test("the Claude Code idle card keeps the agent title when the task has a projec
   assert.ok(card.textContent.includes("Claude Code"));
   assert.ok(!card.textContent.includes("my-project"));
   assert.ok(card.textContent.includes("Open Visual Studio Code"));
+});
+
+test("Personal Edition curated pills (DeepSeek, YouTube Music, Crypto) are present", () => {
+  assert.equal(pillDefinition("ai_deepseek")?.connect.key, "deepseek-api-key");
+  assert.equal(pillDefinition("integration_ytmusic")?.support, "windows");
+  assert.equal(pillDefinition("integration_crypto")?.support, "yes");
 });

@@ -6,6 +6,15 @@ export type IslandMode = "hidden" | "compact" | "expanded";
 
 export type IslandViewName =
   | "overview"
+  | "home"
+  | "music"
+  | "clock"
+  | "clipboard"
+  | "notes"
+  | "calendar"
+  | "prayer"
+  | "weather"
+  | "agents"
   | "empty"
   | "approval"
   | "question"
@@ -73,6 +82,15 @@ export const WAKE_STRIP_H = 6;
 
 export const VIEW_LAYOUTS: Record<IslandViewName, ViewLayout> = {
   overview: { height: 160, botX: 68, botY: null, botDiameter: 58, agentMode: "pills" },
+  home: { height: 232, botX: 60, botY: null, botDiameter: 0, agentMode: "none" },
+  music: { height: 232, botX: 60, botY: null, botDiameter: 0, agentMode: "none" },
+  clock: { height: 232, botX: 60, botY: null, botDiameter: 0, agentMode: "none" },
+  clipboard: { height: 232, botX: 60, botY: null, botDiameter: 0, agentMode: "none" },
+  notes: { height: 232, botX: 60, botY: null, botDiameter: 0, agentMode: "none" },
+  calendar: { height: 232, botX: 60, botY: null, botDiameter: 0, agentMode: "none" },
+  prayer: { height: 232, botX: 60, botY: null, botDiameter: 0, agentMode: "none" },
+  weather: { height: 232, botX: 60, botY: null, botDiameter: 0, agentMode: "none" },
+  agents: { height: 232, botX: 60, botY: null, botDiameter: 0, agentMode: "none" },
   empty: { height: 160, botX: 70, botY: null, botDiameter: 62, agentMode: "none" },
   approval: { height: 160, botX: 62, botY: null, botDiameter: 56, agentMode: "column" },
   question: { height: 160, botX: 62, botY: null, botDiameter: 56, agentMode: "column" },
@@ -89,7 +107,7 @@ export const VIEW_LAYOUTS: Record<IslandViewName, ViewLayout> = {
   searching: { height: 160, botX: 52, botY: null, botDiameter: 44, agentMode: "column" },
   result: { height: 160, botX: 52, botY: null, botDiameter: 44, agentMode: "column" },
   note: { height: 160, botX: 60, botY: null, botDiameter: 50, agentMode: "column" },
-  settings: { height: 160, botX: 54, botY: null, botDiameter: 46, agentMode: "none" },
+  settings: { height: 232, botX: 60, botY: null, botDiameter: 0, agentMode: "none" },
   greeting: { height: 150, botX: 320, botY: 90, botDiameter: 0, agentMode: "none" },
   // Mac: 160. The extra 24 hold the two lines with top agent, project, busiest
   // day, longest session, permissions and questions, which the Mac card leaves

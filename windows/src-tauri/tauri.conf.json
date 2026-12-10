@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Coucou",
+  "productName": "ShiftUP",
   "version": "0.6.0",
-  "identifier": "fr.louisraille.coucou",
+  "identifier": "dev.shiftup.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -18,7 +18,7 @@
     "windows": [
       {
         "label": "island",
-        "title": "Coucou",
+        "title": "ShiftUP",
         "url": "index.html",
         "width": 240,
         "height": 6,
@@ -49,10 +49,10 @@
       "icons/icon.ico"
     ],
     "resources": { "../target/release/coucou-hook.exe": "coucou-hook.exe" },
-    "copyright": "© Louis Raille",
+    "copyright": "© ShiftUP",
     "category": "DeveloperTool",
-    "shortDescription": "Mochi lives at the top of your screen",
-    "longDescription": "Coucou puts Mochi at the top of your screen: it shows your Claude Code sessions and a few integrations, and lets you approve, answer, chat and drop files without leaving what you are doing.",
+    "shortDescription": "ShiftUP Dynamic Island & AI Productivity Companion",
+    "longDescription": "ShiftUP puts a Tactile Dark Obsidian Dynamic Island at the top of your screen: daily telemetry, prayer times, weather, media, Pomodoro, clipboard, notes, and Gemini AI + Antigravity agent hub.",
     "windows": {
       "nsis": {
         "installMode": "currentUser",

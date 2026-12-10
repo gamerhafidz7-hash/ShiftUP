@@ -464,6 +464,8 @@ export const THEMES: Record<string, Theme> = {
   mailRules: { color: "#34D399", cast: [m("#34D399", 56, 0.3, { outfit: "roundGlasses" }), m("#8E939C", 46, 0.85)] },
   mailBanned: { color: "#FF453A", cast: [m("#FF453A", 54, 0.25, { outfit: "sunglasses" }), m("#F5F6F8", 44, 0.8, { state: "sleeping", roams: false })] },
   mailVIP: { color: "#F5A524", cast: [m("#F5A524", 60, 0.3, { outfit: "crown" }), m("#2F8CFF", 46, 0.85)] },
+  room: { color: "#22D3EE", cast: [m("#22D3EE", 58, 0.28, { state: "idle" }), m("#34D399", 46, 0.82)] },
+  userNotes: { color: "#A78BFA", cast: [m("#A78BFA", 58, 0.25, { state: "thinking", roams: false }), m("#F5F6F8", 46, 0.85)] },
 };
 
 /** The band itself: title, line, actions, and the Mochis. */

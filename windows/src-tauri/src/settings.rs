@@ -122,6 +122,14 @@ pub struct Settings {
     /// (agy_approvals.rs). Off by default; owned by the Rust side like `phone_link`, so
     /// what a webview sends back is ignored. The Mac's key is the same.
     pub agy_approvals_enabled: bool,
+    /// Where the island sits along the top edge: "top-center", "top-left", or "top-right" (Corner Mode).
+    pub island_position: String,
+    /// Island background opacity (0.75..=1.0).
+    pub island_opacity: f64,
+    /// Enabled modules in the compact/open top bar.
+    pub top_bar_modules: Vec<String>,
+    /// Theme mode for full-window surfaces like Hub/Notes ("dark" or "light").
+    pub theme_mode: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -155,12 +163,12 @@ impl Default for Settings {
             alerts_from_all_pills: false,
             absence_interval: 180.0,
             active_integrations: vec![
-                "integration_resend".into(),
-                "integration_n8n".into(),
-                "integration_vercel".into(),
+                "agent_opencode".into(),
+                "agent_hermes".into(),
+                "integration_ytmusic".into(),
                 "integration_github".into(),
             ],
-            main_pill: "integration_claude".into(),
+            main_pill: "agent_antigravity".into(),
             screen: "primary".into(),
             autostart: false,
             hooks_installed: false,
@@ -169,7 +177,7 @@ impl Default for Settings {
             show_plan_in_compact_island: false,
             plan_relay_installed: false,
             show_codex_plan_in_notch: false,
-            chat_provider: crate::chat::ANTHROPIC.into(),
+            chat_provider: "google".into(),
             chat_models: BTreeMap::new(),
             chat_subscriptions: BTreeMap::new(),
             ollama_url: String::new(),
@@ -195,6 +203,17 @@ impl Default for Settings {
             show_clock: false,
             closed_island: "mochi".into(),
             agy_approvals_enabled: false,
+            island_position: "top-center".into(),
+            island_opacity: 0.96,
+            top_bar_modules: vec![
+                "clock".into(),
+                "date".into(),
+                "weather".into(),
+                "prayer".into(),
+                "pc_stats".into(),
+                "ytmusic".into(),
+            ],
+            theme_mode: "dark".into(),
         }
     }
 }
@@ -498,7 +517,11 @@ mod tests {
   "phoneRelayUrl": "wss://relay.example.workers.dev",
   "showClock": true,
   "closedIsland": "music",
-  "agyApprovalsEnabled": true
+  "agyApprovalsEnabled": true,
+  "islandPosition": "top-right",
+  "islandOpacity": 0.85,
+  "topBarModules": ["clock", "prayer"],
+  "themeMode": "light"
 }"##;
 
     fn custom() -> Value {
@@ -1032,6 +1055,10 @@ mod tests {
                 "showClock",
                 "closedIsland",
                 "agyApprovalsEnabled",
+                "islandPosition",
+                "islandOpacity",
+                "topBarModules",
+                "themeMode",
             ]
         );
         let _ = std::fs::remove_dir_all(&dir);

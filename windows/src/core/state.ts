@@ -172,6 +172,14 @@ export interface Settings {
     onDesktop: boolean;
     spot: { x: number; y: number; space: string } | null;
   };
+  /** Where the island sits along the top edge: "top-center", "top-left", or "top-right". */
+  islandPosition?: "top-center" | "top-left" | "top-right";
+  /** Island background opacity (0.75..1.0). */
+  islandOpacity?: number;
+  /** Enabled modules in the top bar. */
+  topBarModules?: string[];
+  /** Theme mode for full-window surfaces ("dark" or "light"). */
+  themeMode?: "dark" | "light";
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -184,7 +192,7 @@ export const DEFAULT_SETTINGS: Settings = {
   closedIsland: "mochi",
   absenceInterval: 180,
   activeIntegrations: [
-    "integration_resend", "integration_n8n", "integration_vercel", "integration_github",
+    "agent_opencode", "agent_hermes", "integration_ytmusic", "integration_github",
   ],
   mainPill: DEFAULT_MAIN_PILL,
   screen: "primary",
@@ -195,7 +203,11 @@ export const DEFAULT_SETTINGS: Settings = {
   showPlanInCompactIsland: false,
   planRelayInstalled: false,
   showCodexPlanInNotch: false,
-  chatProvider: "anthropic",
+  chatProvider: "google",
+  islandPosition: "top-center",
+  islandOpacity: 0.96,
+  topBarModules: ["clock", "date", "weather", "prayer", "pc_stats", "ytmusic"],
+  themeMode: "dark",
   chatModels: {},
   chatSubscriptions: {},
   ollamaUrl: "",
@@ -216,7 +228,7 @@ export const DIFF_TTL_MS = 3_600_000;
 
 class AppState {
   mode: IslandMode = "hidden";
-  view: IslandViewName = "overview";
+  view: IslandViewName = "home";
 
   tasks: AgentTask[] = [];
   focusId: string | null = null;
@@ -536,7 +548,7 @@ class AppState {
    */
   defaultView(): IslandViewName {
     if (this.pendingApproval) return this.pendingApproval.questions ? "question" : "approval";
-    return this.tasks.length === 0 ? "empty" : "overview";
+    return "home";
   }
 }
 

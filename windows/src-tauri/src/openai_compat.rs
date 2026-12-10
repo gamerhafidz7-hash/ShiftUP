@@ -51,8 +51,21 @@ pub const PROVIDERS: &[Provider] = &[
         base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
         key: "google-api-key",
         models_path: "models",
-        default_model: "gemini-2.0-flash",
-        not_chat: &["embed", "imagen", "veo", "aqa", "tts", "audio", "live"],
+        default_model: "gemini-4-hydrogen",
+        not_chat: &[
+            "embed", "imagen", "veo", "aqa", "tts", "audio", "live",
+            "transcribe", "image", "genie", "lyria", "omni", "decision",
+        ],
+        max_tokens_field: "max_tokens",
+    },
+    Provider {
+        id: "deepseek",
+        name: "DeepSeek",
+        base_url: "https://api.deepseek.com/v1",
+        key: "deepseek-api-key",
+        models_path: "models",
+        default_model: "deepseek-chat",
+        not_chat: &[],
         max_tokens_field: "max_tokens",
     },
     Provider {
@@ -434,13 +447,17 @@ mod tests {
         assert_eq!(ids, vec!["gpt-5-mini", "gpt-4o"]);
 
         let google = json!({"data":[
-            {"id":"models/gemini-2.0-flash"},
+            {"id":"models/gemini-4-hydrogen"},
             {"id":"models/text-embedding-004"},
-            {"id":"gemini-2.5-pro"},
-            {"id":"models/imagen-3.0"}
+            {"id":"gemini-4-neon"},
+            {"id":"models/imagen-3.0"},
+            {"id":"models/gemini-3.5-transcribe"}
         ]});
         let ids: Vec<_> = parse_models(p("google"), &google).into_iter().map(|m| m.id).collect();
-        assert_eq!(ids, vec!["gemini-2.0-flash", "gemini-2.5-pro"]);
+        assert_eq!(ids, vec!["gemini-4-hydrogen", "gemini-4-neon"]);
+
+        assert_eq!(p("google").default_model, "gemini-4-hydrogen");
+        assert_eq!(p("deepseek").default_model, "deepseek-chat");
 
         let openrouter = json!({"data":[
             {"id":"b/paid","name":"B Paid","pricing":{"prompt":"0.000001","completion":"0.000002"}},

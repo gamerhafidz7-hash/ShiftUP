@@ -376,6 +376,17 @@ mod zoom_tests {
     }
 
     #[test]
+    fn horizontal_x_places_center_left_and_right_corners() {
+        assert_eq!(horizontal_x(0, 1920, 720, "top-center", 1.0), 600);
+        assert_eq!(horizontal_x(0, 1920, 720, "top-left", 1.0), 12);
+        assert_eq!(horizontal_x(0, 1920, 720, "top-right", 1.0), 1188);
+        // Secondary monitor with 1.5x scale
+        assert_eq!(horizontal_x(1920, 2560, 1080, "top-left", 1.5), 1938);
+        assert_eq!(horizontal_x(1920, 2560, 1080, "top-right", 1.5), 3382);
+        assert_eq!(horizontal_x(1920, 2560, 1080, "unknown", 1.5), 2660);
+    }
+
+    #[test]
     fn a_top_taskbar_moves_the_island_down_and_nothing_else_does() {
         // Taskbar at the bottom (or none): the work area starts at the top.
         assert_eq!(top_inset_from(0, 0), 0);
@@ -425,6 +436,17 @@ fn top_inset_from(monitor_y: i32, work_y: i32) -> i32 {
     if (0..200).contains(&inset) { inset } else { 0 }
 }
 
+/// Computes the horizontal physical `x` coordinate for the island window
+/// based on `position` ("top-center", "top-left", "top-right") and DPI scale.
+pub fn horizontal_x(monitor_x: i32, monitor_w: u32, window_w: u32, position: &str, scale: f64) -> i32 {
+    let margin = (12.0 * scale).round() as i32;
+    match position {
+        "top-left" => monitor_x + margin,
+        "top-right" => monitor_x + monitor_w as i32 - window_w as i32 - margin,
+        _ => monitor_x + (monitor_w as i32 - window_w as i32) / 2,
+    }
+}
+
 pub fn apply_geometry(app: &AppHandle, pref: &str, collapsed: Option<(f64, f64)>) {
     let Some(win) = window(app) else { return };
     let Some(m) = target_monitor(app, pref) else { return };
@@ -436,7 +458,11 @@ pub fn apply_geometry(app: &AppHandle, pref: &str, collapsed: Option<(f64, f64)>
     let (lw, lh) = collapsed.map(clamp_collapsed).unwrap_or((PANEL_W, PANEL_H));
     let pw = (lw * scale).round().max(1.0) as u32;
     let ph = (lh * scale).round().max(1.0) as u32;
-    let x = mp.x + (ms.width as i32 - pw as i32) / 2;
+    let position = app
+        .try_state::<crate::Shared>()
+        .map(|s| s.settings.lock().unwrap().island_position.clone())
+        .unwrap_or_else(|| "top-center".into());
+    let x = horizontal_x(mp.x, ms.width, pw, &position, scale);
     let y = mp.y + top_inset(&m);
 
     // GTK never sizes a non-resizable window below its natural size (200 px

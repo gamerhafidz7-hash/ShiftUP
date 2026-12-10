@@ -26,7 +26,7 @@ let view;
 beforeEach(() => {
   calls.length = 0;
   answers = {};
-  State.settings = { ...DEFAULT_SETTINGS, chatModels: {} };
+  State.settings = { ...DEFAULT_SETTINGS, chatProvider: "anthropic", chatModels: {} };
   State.chatHistory = [];
   State.stateOverride = null;
   State.view = "prompt";
@@ -43,7 +43,7 @@ test("the model button shows the active provider's model", () => {
   assert.equal($(".model-name").textContent, "claude-opus-5");
   State.settings = { ...State.settings, chatProvider: "google" };
   view.sync();
-  assert.equal($(".model-name").textContent, "gemini-2.0-flash");
+  assert.equal($(".model-name").textContent, "gemini-4-hydrogen");
   State.settings = { ...State.settings, chatProvider: "ollama" };
   view.sync();
   assert.equal($(".model-name").textContent, "Choose a model");
@@ -55,7 +55,7 @@ test("a provider without a key is never asked for its models", async () => {
   $(".model-btn").fire("click");
   await flush();
   assert.ok($(".chat-body").classList.contains("picking"));
-  assert.deepEqual(chips(), ["Anthropic", "Google", "OpenAI", "OpenRouter"]);
+  assert.deepEqual(chips(), ["Anthropic", "Google", "DeepSeek", "OpenAI", "OpenRouter"]);
   assert.equal(sent("claude_ready").length, 1);
   assert.deepEqual(sent("chat_models"), []);
   assert.match($(".picker-status").textContent, /No API key/);

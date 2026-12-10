@@ -4,15 +4,19 @@ mod agent_hooks;
 mod agents;
 mod agy_approvals;
 mod agy_rules;
+mod capture;
 mod chat;
 mod claude;
 mod claude_code;
 mod cli_relay;
 mod codex_plan;
 mod config_file;
+mod crypto;
+mod daily;
 mod desktop;
 mod files;
 mod flow;
+mod gemini;
 mod github;
 mod herdr;
 mod hooks;
@@ -100,9 +104,10 @@ fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
 
 #[tauri::command]
 fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
-    let (settings, screen_changed, autostart_changed, shortcuts_changed) = {
+    let (settings, geometry_changed, autostart_changed, shortcuts_changed) = {
         let mut current = shared.settings.lock().unwrap();
         let screen_changed = current.screen != settings.screen;
+        let position_changed = current.island_position != settings.island_position;
         let autostart_changed = current.autostart != settings.autostart;
         let shortcuts_changed = current.shortcuts != settings.shortcuts;
         // Where Mochi sits on the desktop is desktop.rs's to say, not a webview's.
@@ -124,11 +129,12 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
         // Antigravity approvals: only their own switch changes them (agy_approvals.rs).
         settings.agy_approvals_enabled = current.agy_approvals_enabled;
         *current = settings;
-        (current.clone(), screen_changed, autostart_changed, shortcuts_changed)
+        (current.clone(), screen_changed || position_changed, autostart_changed, shortcuts_changed)
     };
     if let Err(err) = settings::save(&settings) {
         log::line(format!("could not save settings: {err}"));
     }
+    #[cfg(not(debug_assertions))]
     if autostart_changed {
         let manager = app.autolaunch();
         let result = if settings.autostart { manager.enable() } else { manager.disable() };
@@ -136,7 +142,7 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
             eprintln!("[coucou] autostart: {err}");
         }
     }
-    if screen_changed {
+    if geometry_changed {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         let size = *shared.gate.collapsed_size.lock().unwrap();
         island::apply_geometry(&app, &settings.screen, collapsed.then_some(size));
@@ -773,7 +779,7 @@ fn create_settings_window(app: &AppHandle) {
     let url = settings_page_url(app);
     match WebviewWindowBuilder::new(app, HUB_LABEL, url)
         .additional_browser_args(BROWSER_ARGS)
-        .title("Coucou")
+        .title("ShiftUP")
         .inner_size(1100.0, 720.0)
         .min_inner_size(820.0, 560.0)
         .resizable(true)
@@ -1093,6 +1099,34 @@ pub fn run() {
             update::update_dismiss,
             update::update_install,
             update::update_open_page,
+            daily::daily_snapshot,
+            daily::daily_prayer_times,
+            daily::daily_prayer_config_set,
+            daily::daily_weather_refresh,
+            daily::daily_notes_list,
+            daily::daily_notes_search,
+            daily::daily_notes_upsert,
+            daily::daily_notes_delete,
+            daily::daily_notes_toggle_check,
+            daily::daily_schedule_list,
+            daily::daily_schedule_upsert,
+            daily::daily_schedule_delete,
+            daily::daily_schedule_toggle_done,
+            daily::daily_clipboard_list,
+            daily::daily_clipboard_copy,
+            daily::daily_clipboard_pin,
+            daily::daily_clipboard_delete,
+            daily::daily_ytmusic_state,
+            daily::daily_ytmusic_control,
+            daily::daily_eval_math,
+            daily::daily_master_volume_get,
+            daily::daily_master_volume_set,
+            daily::daily_brightness_get,
+            daily::daily_brightness_set,
+            capture::capture_screen_and_ask,
+            crypto::crypto_snapshot,
+            crypto::crypto_set_config,
+            mail::mail_plan_gemini,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -1105,6 +1139,7 @@ pub fn run() {
             desktop::setup(&handle);
             flow::setup(&handle);
             notes::setup(&handle);
+            daily::setup(&handle, gate.clone());
 
             if let Some(win) = island::window(&handle) {
                 // Where Tauri takes the drop itself (Linux), its paths are the
@@ -1141,6 +1176,7 @@ pub fn run() {
             shortcuts::apply(&handle, &loaded.shortcuts);
             // New versions: nothing goes to GitHub until the user agrees (update.rs).
             update::start(handle.clone());
+            #[cfg(not(debug_assertions))]
             if loaded.autostart {
                 // Login items written before 0.5 start Coucou without --autostart:
                 // writing it again adds it, so the window stays hidden at login.

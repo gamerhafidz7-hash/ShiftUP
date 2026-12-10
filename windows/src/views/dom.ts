@@ -105,6 +105,31 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+export function svgEls(
+  shapes: readonly (readonly [string, Record<string, string>])[],
+  size = 15,
+  cls = "",
+  strokeWidth = "1.9",
+): SVGSVGElement {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  el.setAttribute("viewBox", "0 0 24 24");
+  el.setAttribute("width", String(size));
+  el.setAttribute("height", String(size));
+  el.setAttribute("fill", "none");
+  el.setAttribute("stroke", "currentColor");
+  el.setAttribute("stroke-width", strokeWidth);
+  el.setAttribute("stroke-linecap", "round");
+  el.setAttribute("stroke-linejoin", "round");
+  el.setAttribute("aria-hidden", "true");
+  if (cls) el.setAttribute("class", cls);
+  for (const [tag, attrs] of shapes) {
+    const child = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) child.setAttribute(k, v);
+    el.append(child);
+  }
+  return el;
+}
+
 export function svg(
   path: string,
   size = 14,

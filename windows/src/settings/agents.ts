@@ -45,12 +45,15 @@ function errorText(err: unknown): string {
   return String(err).replace(/^Error:\s*/, "");
 }
 
+const SHIFTUP_AGENTS = new Set(["antigravity", "opencode", "hermes"]);
+
 export function agentsSection(list: AgentHookStatus[] | null): HTMLElement {
   const blocks = h("div", { style: "display:flex;flex-direction:column;gap:14px" });
-  if (!list || list.length === 0) {
+  const filtered = (list ?? []).filter((status) => SHIFTUP_AGENTS.has(status.id));
+  if (filtered.length === 0) {
     blocks.append(h("div", { class: "hint", text: TEXT.none }));
   }
-  for (const status of list ?? []) blocks.append(agentBlock(status));
+  for (const status of filtered) blocks.append(agentBlock(status));
   return h(
     "section",
     {},

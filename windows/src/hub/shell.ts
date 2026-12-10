@@ -8,14 +8,13 @@ import { h, clear } from "../views/dom";
 import { t, onLanguageChange } from "../i18n/i18n";
 import { onEvent } from "../core/bridge";
 import { FlowBridge, type FlowPrefs, type FlowStatus, type ModelsStatus, flowKeyId } from "../core/flow";
-import { hero, liveMochi, setVoiceLevel, setWindowShown } from "./hero";
+import { hero, setVoiceLevel, setWindowShown } from "./hero";
 import { icon, keyLabel } from "./ui";
 import { searchSettings, type SettingsSearchHit } from "./search";
 
 export type PageId =
-  | "dictation" | "notes" | "insights" | "dictionary" | "snippets" | "styles" | "flowsettings"
-  | "general" | "pills" | "agents" | "chat" | "voice" | "integrations" | "phone" | "shortcuts"
-  | "mailOverview" | "mailRules" | "mailBanned" | "mailVIP";
+  | "room" | "userNotes"
+  | "general" | "agents" | "chat" | "phone" | "shortcuts";
 
 interface PageDef {
   id: PageId;
@@ -25,36 +24,24 @@ interface PageDef {
   subtitle?: () => string;
 }
 
-export const FLOW_PAGES: PageDef[] = [
-  { id: "dictation", icon: "mic", title: () => t("Dictation") },
-  { id: "notes", icon: "record", title: () => t("Notetaker") },
-  { id: "insights", icon: "chart", title: () => t("Statistics") },
-  { id: "dictionary", icon: "book", title: () => t("Dictionary") },
-  { id: "snippets", icon: "bolt", title: () => t("Snippets") },
-  { id: "styles", icon: "text", title: () => t("Styles") },
-  { id: "flowsettings", icon: "sliders", title: () => t("Settings") },
+export const DAILY_PAGES: PageDef[] = [
+  { id: "room", icon: "home", title: () => t("Mochi's room") },
+  { id: "userNotes", icon: "calendar", title: () => t("Notes") },
 ];
 
+export const FLOW_PAGES: PageDef[] = [];
+
 export const NOTCH_PAGES: PageDef[] = [
-  { id: "general", icon: "gear", title: () => t("General"), subtitle: () => t("Mochi, his sounds and how the island behaves.") },
-  { id: "pills", icon: "grid", title: () => t("Active pills"), subtitle: () => t("The pills shown in the island, their order and their colours.") },
-  { id: "agents", icon: "terminal", title: () => t("Agents"), subtitle: () => t("Claude Code, Codex and the other agents Mochi follows.") },
-  { id: "chat", icon: "chat", title: () => t("Chat"), subtitle: () => t("The AI of the island's chat, with your own keys.") },
-  { id: "voice", icon: "wave", title: () => "OK Coucou" },
-  { id: "integrations", icon: "puzzle", title: () => t("Integrations"), subtitle: () => t("Stripe, GitHub, Vercel, n8n, Notion and the rest.") },
-  { id: "phone", icon: "phone", title: () => t("Android phone"), subtitle: () => t("Your agents and their approvals on your Android phone, over your Wi-Fi.") },
+  { id: "general", icon: "gear", title: () => t("General"), subtitle: () => t("Mochi, sounds, corner mode, opacity, and Gemini dictation.") },
+  { id: "agents", icon: "terminal", title: () => t("Agents"), subtitle: () => t("Antigravity, OpenCode, and Hermes status.") },
+  { id: "chat", icon: "chat", title: () => t("Chat"), subtitle: () => t("Gemini AI and DeepSeek keys.") },
+  { id: "phone", icon: "phone", title: () => t("Android phone"), subtitle: () => t("Your agents and daily sync on your Android phone, over your Wi-Fi.") },
   { id: "shortcuts", icon: "keyboard", title: () => t("Shortcuts"), subtitle: () => t("The keys that open the island and its actions.") },
 ];
 
-/** Mail (classic Outlook): Windows only, Linux has no Outlook. */
-export const MAIL_PAGES: PageDef[] = [
-  { id: "mailOverview", icon: "tray", title: () => t("Overview") },
-  { id: "mailRules", icon: "filter", title: () => t("Rules") },
-  { id: "mailBanned", icon: "nosign", title: () => t("Banned words") },
-  { id: "mailVIP", icon: "star", title: () => t("VIP") },
-];
+export const MAIL_PAGES: PageDef[] = [];
 
-const ALL = [...FLOW_PAGES, ...NOTCH_PAGES, ...MAIL_PAGES];
+const ALL = [...DAILY_PAGES, ...NOTCH_PAGES];
 
 /** What a page gets to draw itself and reach the rest of the window. */
 export interface HubContext {
@@ -102,7 +89,7 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
   await onEvent<number[]>("flow-bands", (bands) => setVoiceLevel(Math.max(0, ...bands)));
   const shown = await FlowBridge.hubShown();
   if (shown !== null) setWindowShown(shown);
-  let current: PageId = "dictation";
+  let current: PageId = "room";
   let activeAnchor: string | null = null;
   let searchHits: SettingsSearchHit[] = [];
   let status: FlowStatus = (await FlowBridge.status()) ?? DEFAULT_STATUS;
@@ -135,19 +122,14 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
 
   function drawStatus() {
     clear(statusLine);
-    const models = status.models.parakeet.state;
-    let color = "#6b7079";
+    let color = "#34d399";
     let text: string;
     if (!status.prefs.enabled) {
-      text = t("Dictation is off");
-    } else if (models !== "ready") {
-      color = "#f7b32b";
-      text = models === "downloading" ? t("Downloading the voice model…") : t("Download the voice model to dictate");
+      text = "ShiftUP · Ready";
     } else if (status.keys !== "ok" && status.keys !== "wayland") {
       color = "#f7b32b";
       text = t("Use the pill's microphone to dictate");
     } else {
-      color = "#34d399";
       text = t("Ready · hold {0}", { 0: keyLabel(status.keys === "wayland" ? "wayland" : flowKeyId(status.prefs), status.platform) });
     }
     statusLine.append(h("i", { class: "dot", style: `background:${color}` }), h("span", { text }));
@@ -160,7 +142,7 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
   }
 
   async function show(page: PageId, targetAnchor?: string) {
-    const def = ALL.find((p) => p.id === page) ?? FLOW_PAGES[0];
+    const def = ALL.find((p) => p.id === page) ?? DAILY_PAGES[0];
     ctx.onLeave?.();
     ctx.onLeave = undefined;
     current = def.id;
@@ -198,9 +180,26 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
 
   // ── The sidebar ──
   const side = h("nav", { class: "hub-side" });
-  const logo = h("canvas", {});
-  side.append(h("div", { class: "hub-brand" }, logo, h("span", { text: "Coucou" })));
-  liveMochi(logo as HTMLCanvasElement);
+  const logo = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  logo.setAttribute("viewBox", "0 0 24 24");
+  logo.setAttribute("width", "24");
+  logo.setAttribute("height", "24");
+  logo.setAttribute("fill", "none");
+  const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  rect.setAttribute("x", "1.5"); rect.setAttribute("y", "1.5");
+  rect.setAttribute("width", "21"); rect.setAttribute("height", "21"); rect.setAttribute("rx", "6");
+  rect.setAttribute("fill", "#0B0D11"); rect.setAttribute("stroke", "#38BDF8");
+  rect.setAttribute("stroke-opacity", "0.4"); rect.setAttribute("stroke-width", "1.2");
+  const p1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p1.setAttribute("d", "M7.5 11.5L12 7l4.5 4.5");
+  p1.setAttribute("stroke", "#38BDF8"); p1.setAttribute("stroke-width", "2.1");
+  p1.setAttribute("stroke-linecap", "round"); p1.setAttribute("stroke-linejoin", "round");
+  const p2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p2.setAttribute("d", "M8.5 16.5L12 13l3.5 3.5");
+  p2.setAttribute("stroke", "#34D399"); p2.setAttribute("stroke-width", "2");
+  p2.setAttribute("stroke-linecap", "round"); p2.setAttribute("stroke-linejoin", "round");
+  logo.append(rect, p1, p2);
+  side.append(h("div", { class: "hub-brand" }, logo, h("span", { text: "ShiftUP" })));
 
   // Settings search field
   const searchInput = h("input", {
@@ -241,9 +240,8 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
     }
     return heading;
   };
-  group("Flow", FLOW_PAGES);
-  const notchGroup = group(t("Notch"), NOTCH_PAGES);
-  if (status.platform === "windows") group("Mail", MAIL_PAGES);
+  const dailyGroup = group(t("Daily"), DAILY_PAGES);
+  const notchGroup = group(t("Settings"), NOTCH_PAGES);
 
   function renderSearchResults() {
     clear(resultsContainer);
@@ -312,7 +310,7 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
     if (searchInput.value.trim()) renderSearchResults();
   });
 
-  side.append(h("div", { class: "spacer" }), statusLine, h("div", { class: "hub-version", text: `Coucou ${opts.version}` }));
+  side.append(h("div", { class: "spacer" }), statusLine, h("div", { class: "hub-version", text: `ShiftUP ${opts.version}` }));
 
   clear(root);
   root.append(side, h("main", { class: "hub-panel" }, scroll));
@@ -337,7 +335,8 @@ export async function startHub(root: HTMLElement, opts: HubOptions) {
         const label = labels.get(p.id);
         if (label) label.textContent = p.title();
       }
-      notchGroup.textContent = t("Notch");
+      notchGroup.textContent = t("Settings");
+      dailyGroup.textContent = t("Daily");
       drawStatus();
       void show(current);
     },

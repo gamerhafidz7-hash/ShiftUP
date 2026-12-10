@@ -2,7 +2,7 @@
 // colours and wording are copied from the Swift views so both platforms read
 // identically.
 
-import { h, svg, clear, dot } from "./dom";
+import { h, svg, svgEls, clear, dot } from "./dom";
 import { ICONS } from "./icons";
 import { Ticker } from "./ticker";
 import { State, type AgentTask } from "../core/state";
@@ -14,7 +14,7 @@ import { renderIntegrationCard, type IntegrationCardHooks } from "./integrations
 import { highlightRow, listRows, openRow } from "./github";
 import { pillDefinition, sessionSubtitle } from "../core/pills";
 import {
-  PlanCard, buildPlanPill, claudePillVisible, codexPillVisible, planCardOpen, refreshCodexPlanUsage,
+  PlanCard, planCardOpen,
 } from "./usage";
 import { buildDiffCard } from "./diff";
 import { lastTextStep } from "../core/diff";
@@ -30,6 +30,20 @@ import { buildWhatsAppCard } from "./whatsapp";
 import { WHATSAPP_ID } from "../core/whatsapp";
 import { MAIL_ID } from "../core/mail";
 import { buildMailCard } from "./mail";
+import { buildHome } from "./home";
+import { buildClipboard } from "./clipboard";
+import {
+  buildAgentsTab,
+  buildCalendarTab,
+  buildClockTab,
+  buildMusicTab,
+  buildNotesTab,
+  buildPrayerTab,
+  buildSettingsTab,
+  buildWeatherTab,
+} from "./shiftup-tabs";
+import { buildYtMusicCard, YTMUSIC_ID } from "./ytmusic";
+import { buildCryptoCard, CRYPTO_ID } from "./crypto";
 import type { Outfit, OutfitSelection } from "../mochi/wardrobe";
 import { language, t, tl, type Msg } from "../i18n/i18n";
 import type { ViewCommand } from "../island/shortcuts";
@@ -120,74 +134,64 @@ function stack(padLeft: number, padRight: number, ...children: Node[]): HTMLElem
 // ── Header ────────────────────────────────────────────────────────────────────
 
 export function buildHeader(actions: ViewActions): ViewHost {
-  const tabHome = h("button", { class: "tab", title: tl("Overview"), onclick: () => go("overview") }, svg(ICONS.house, 17));
-  const tabChat = h("button", { class: "tab", title: tl("Ask"), onclick: () => go("prompt") }, svg(ICONS.bubbleRound, 19));
-  const tabDrop = h("button", { class: "tab", title: tl("Drop"), onclick: () => go("upload") }, svg(ICONS.plus, 16));
-  // A new Claude Code session, in a project, from here (Mac: the terminal tab).
-  const tabLaunch = h(
-    "button",
-    { class: "tab", title: tl("New Claude Code session"), onclick: () => go("launch") },
-    svg(ICONS.terminal, 17, { stroke: 1.7 }),
-  );
-
-  const gearBtn = h("button", { title: tl("Settings"), onclick: () => go("settings") }, svg(ICONS.gearLine, 18, { stroke: 1.6 }));
-  const soundBtn = h("button", { title: tl("Mute"), onclick: () => actions.toggleSound() }, svg(ICONS.speakerLine, 18, { stroke: 1.6 }));
-  // Folds back to the compact island now, without waiting for the timer (the
-  // Mac's ✕). A card waiting for an answer keeps the island open: no ✕ then.
-  const closeBtn = h("button", { class: "close", title: tl("Close"), onclick: () => actions.collapse() }, svg(ICONS.xmark, 17));
-  // Plan usage pills (off by default): before the gear, Claude first, as on the Mac.
-  const claudePill = buildPlanPill(false);
-  const codexPill = buildPlanPill(true);
-  const planPills = h("div", { class: "plan-pills" }, claudePill.el, codexPill.el);
-  let codexShown = false;
+  const tabsDef: [IslandViewName, Msg, readonly (readonly [string, Record<string, string>])[]][] = [
+    ["home", tl("Home"), [["path", { d: "m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }], ["polyline", { points: "9 22 9 12 15 12 15 22" }]]],
+    ["music", tl("Music"), [["path", { d: "M9 18V5l12-2v13" }], ["circle", { cx: "6", cy: "18", r: "3" }], ["circle", { cx: "18", cy: "16", r: "3" }]]],
+    ["clock", tl("Clock"), [["circle", { cx: "12", cy: "12", r: "10" }], ["polyline", { points: "12 6 12 12 16 14" }]]],
+    ["clipboard", tl("Clipboard"), [["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1" }], ["path", { d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" }]]],
+    ["notes", tl("Notes"), [["path", { d: "M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" }], ["polyline", { points: "14 2 14 8 20 8" }]]],
+    ["calendar", tl("Calendar"), [["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", ry: "2" }], ["line", { x1: "16", x2: "16", y1: "2", y2: "6" }], ["line", { x1: "8", x2: "8", y1: "2", y2: "6" }], ["line", { x1: "3", x2: "21", y1: "10", y2: "10" }]]],
+    ["prayer", tl("Prayer"), [["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" }]]],
+    ["weather", tl("Weather"), [["path", { d: "M12 2v2" }], ["path", { d: "m4.93 4.93 1.41 1.41" }], ["path", { d: "M20 12h2" }], ["path", { d: "m19.07 4.93-1.41 1.41" }], ["path", { d: "M15.947 12.65a4 4 0 0 0-5.925-4.128" }], ["path", { d: "M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z" }]]],
+    ["agents", tl("Agents & AI"), [["path", { d: "M12 8V4H8" }], ["rect", { width: "16", height: "12", x: "4", y: "8", rx: "2" }], ["path", { d: "M2 14h2" }], ["path", { d: "M20 14h2" }], ["path", { d: "M15 13v2" }], ["path", { d: "M9 13v2" }]]],
+  ];
 
   function go(v: IslandViewName) {
     actions.blip();
     actions.setView(v);
   }
 
+  const tabBtns = new Map<IslandViewName, HTMLElement>();
+  const tabsWrap = h("div", { class: "tabs su-tabs" });
+  for (const [id, label, shapes] of tabsDef) {
+    const b = h("button", { class: "tab su-tab-pill", "data-tab": id, title: label, onclick: () => go(id) }, svgEls(shapes, 15));
+    tabBtns.set(id, b);
+    tabsWrap.append(b);
+  }
+
+  const dateEl = h("span", { class: "su-hdr-date" });
+  const timeEl = h("span", { class: "su-hdr-time tabular-nums" });
+  const gearBtn = h("button", { class: "tab su-tab-pill", "data-tab": "settings", title: tl("Settings"), onclick: () => go("settings") }, svg(ICONS.gearLine, 15, { stroke: 1.8 }));
+  const closeBtn = h("button", { class: "close", title: tl("Close"), onclick: () => actions.collapse() }, svg(ICONS.xmark, 15));
+
+  function updateClock() {
+    const now = new Date();
+    dateEl.textContent = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    timeEl.textContent = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  }
+  updateClock();
+  if (typeof window !== "undefined") {
+    const t = window.setInterval(updateClock, 15_000);
+    (t as unknown as { unref?: () => void })?.unref?.();
+  }
+
   const el = h(
     "div",
-    { id: "header" },
-    h("div", { class: "tabs" }, tabHome, tabChat, tabDrop, tabLaunch),
-    h("div", { class: "header-actions" }, planPills, gearBtn, soundBtn, closeBtn),
+    { id: "header", class: "su-header" },
+    tabsWrap,
+    h("div", { class: "su-hdr-right" }, dateEl, timeEl, h("div", { class: "su-hdr-div" }), gearBtn, closeBtn),
   );
-  const headerActions = el.lastElementChild as HTMLElement;
 
   return {
     el,
     sync() {
       const v = State.view;
-      tabHome.classList.toggle("on", v === "overview" || v === "empty");
-      tabChat.classList.toggle("on", v === "prompt");
-      tabDrop.classList.toggle("on", v === "upload");
-      tabLaunch.classList.toggle("on", v === "launch");
+      for (const [id, btn] of tabBtns) btn.classList.toggle("on", v === id);
       gearBtn.classList.toggle("on", v === "settings");
-      clear(gearBtn);
-      gearBtn.append(v === "settings" ? svg(ICONS.gearFill, 18) : svg(ICONS.gearLine, 18, { stroke: 1.6 }));
-      clear(soundBtn);
-      soundBtn.append(svg(State.settings.soundEnabled ? ICONS.speakerLine : ICONS.speakerSlashLine, 18, { stroke: 1.6 }));
       closeBtn.style.display = State.pendingApproval ? "none" : "";
-      syncPlanPills();
       el.style.opacity = v === "confused" ? "0" : "1";
     },
   };
-
-  function syncPlanPills() {
-    const claudeOn = claudePillVisible();
-    const codexOn = codexPillVisible();
-    claudePill.el.style.display = claudeOn ? "" : "none";
-    codexPill.el.style.display = codexOn ? "" : "none";
-    planPills.classList.toggle("on", claudeOn || codexOn);
-    // Both pills: the right side tightens so it still clears the screen edge.
-    headerActions.classList.toggle("both-plans", claudeOn && codexOn);
-    if (claudeOn) claudePill.sync();
-    if (codexOn) codexPill.sync();
-    // Codex is asked when its pill comes into view (stale answers only).
-    const shown = codexOn && State.mode === "expanded";
-    if (shown && !codexShown) refreshCodexPlanUsage();
-    codexShown = shown;
-  }
 }
 
 // ── Overview ──────────────────────────────────────────────────────────────────
@@ -222,6 +226,8 @@ function buildOverview(actions: ViewActions): ViewHost {
   // Spotify's card and pill are kept and updated in place: the progress bar
   // runs on, and a slider being dragged must not be rebuilt under the pointer.
   const spotifyCard = buildSpotifyCard();
+  const ytmusicCard = buildYtMusicCard();
+  const cryptoCard = buildCryptoCard();
   let spotifyPill: SpotifyPillHost | null = null;
   // WhatsApp's card too: its reply field keeps the draft and the keyboard while messages arrive.
   // Mail's card too (classic Outlook): the search field keeps its text and the keyboard.
@@ -240,7 +246,7 @@ function buildOverview(actions: ViewActions): ViewHost {
   let pillIds = "";
   let detailOpen = false;
   let lastFocus: string | null = null;
-  let mode: "ticker" | "card" | "plan" | "diff" | "spotify" | "whatsapp" | "mail" | null = null;
+  let mode: "ticker" | "card" | "plan" | "diff" | "spotify" | "ytmusic" | "crypto" | "whatsapp" | "mail" | null = null;
   let cardKey = "";
   /** The list row highlighted at the last sync, to scroll only when it moves. */
   let shownSelection: number | null = null;
@@ -397,6 +403,22 @@ function buildOverview(actions: ViewActions): ViewHost {
           cardKey = "";
         }
         spotifyCard.sync();
+      } else if (task && task.id === YTMUSIC_ID) {
+        if (mode !== "ytmusic") {
+          clear(leftBody);
+          leftBody.append(ytmusicCard.el);
+          mode = "ytmusic";
+          cardKey = "";
+        }
+        ytmusicCard.sync();
+      } else if (task && task.id === CRYPTO_ID) {
+        if (mode !== "crypto") {
+          clear(leftBody);
+          leftBody.append(cryptoCard.el);
+          mode = "crypto";
+          cardKey = "";
+        }
+        cryptoCard.sync();
       } else if (task && task.id === MAIL_ID) {
         if (mode !== "mail") {
           clear(leftBody);
@@ -781,70 +803,6 @@ function buildNote(): ViewHost {
   };
 }
 
-// ── In-island settings ────────────────────────────────────────────────────────
-
-function buildSettings(actions: ViewActions): ViewHost {
-  const soundSwitch = h("button", { class: "switch", onclick: () => actions.toggleSound() });
-  const volume = h("input", {
-    type: "range", min: "0", max: "0.2", step: "0.005",
-    oninput: (e: Event) => actions.setVolume(Number((e.target as HTMLInputElement).value)),
-  }) as HTMLInputElement;
-  const autoLabel = h("span", {});
-  const segButtons = [10, 15, 30].map((s) =>
-    h("button", { onclick: () => actions.setAutoClose(s) }, `${s}s`),
-  );
-  const claudeBadge = h("span", { class: "status-badge" });
-  const apiBadge = h("span", { class: "status-badge" });
-
-  const rows = h(
-    "div",
-    { class: "settings-rows" },
-    h("div", { class: "settings-row" }, soundSwitch, h("span", { text: tl("Sound") }), volume),
-    h(
-      "div",
-      { class: "settings-row" },
-      svg(ICONS.timer, 12),
-      autoLabel,
-      h("div", { class: "seg" }, ...segButtons),
-    ),
-    h(
-      "div",
-      { class: "settings-row", style: "gap:14px" },
-      claudeBadge,
-      apiBadge,
-      h("div", { class: "grow" }),
-      h("button", {
-        class: "link-btn",
-        style: "color:#8e939c;font-size:11.5px",
-        text: tl("Settings…"),
-        onclick: () => actions.openSettingsWindow(),
-      }),
-    ),
-  );
-
-  const el = h("div", { class: "view" },
-    card(null, h("div", { class: "stack", style: "padding:14px 16px 14px 84px" }, rows)));
-
-  return {
-    el,
-    sync() {
-      const s = State.settings;
-      soundSwitch.classList.toggle("on", s.soundEnabled);
-      volume.value = String(s.soundVolume);
-      volume.style.opacity = s.soundEnabled ? "1" : "0.4";
-      autoLabel.textContent = t("Auto-close · {seconds}s", { seconds: Math.round(s.autoCloseInterval) });
-      segButtons.forEach((b, i) => b.classList.toggle("on", s.autoCloseInterval === [10, 15, 30][i]));
-      clear(claudeBadge);
-      claudeBadge.append(
-        dot(s.hooksInstalled ? "#22C55E" : "#F4505E", 6),
-        h("span", { text: "Claude Code" }),
-      );
-      clear(apiBadge);
-      apiBadge.append(dot("#F4505E", 6), h("span", { text: "API" }));
-    },
-  };
-}
-
 // ── Placeholders filled in later stages ───────────────────────────────────────
 
 function buildPlaceholder(title: Msg, sub: string): ViewHost {
@@ -865,6 +823,15 @@ export function buildViews(
 ): Map<IslandViewName, ViewHost> {
   const map = new Map<IslandViewName, ViewHost>();
   map.set("overview", buildOverview(actions));
+  map.set("home", buildHome(actions));
+  map.set("music", buildMusicTab(actions));
+  map.set("clock", buildClockTab(actions));
+  map.set("clipboard", buildClipboard(actions));
+  map.set("notes", buildNotesTab(actions));
+  map.set("calendar", buildCalendarTab(actions));
+  map.set("prayer", buildPrayerTab(actions));
+  map.set("weather", buildWeatherTab(actions));
+  map.set("agents", buildAgentsTab(actions));
   map.set("empty", buildEmpty(actions));
   map.set("approval", buildApproval(actions));
   map.set("question", buildQuestion(actions));
@@ -872,7 +839,7 @@ export function buildViews(
   map.set("finished", buildFinished(actions));
   map.set("confused", buildConfused());
   map.set("note", buildNote());
-  map.set("settings", buildSettings(actions));
+  map.set("settings", buildSettingsTab(actions));
   map.set("prompt", buildPrompt(onChatHeightChange));
   map.set("upload", buildUpload());
   map.set("uploading", buildUploading());
@@ -882,9 +849,8 @@ export function buildViews(
   map.set("update", buildUpdate());
   map.set("whatsNew", buildWhatsNew());
   map.set("launch", buildLaunch(actions));
-  // Not in the Windows v1: sending a file by email, window attach + web result.
   map.set("mail", buildPlaceholder(tl("Sending by email isn't in this version."), ""));
-  map.set("searching", buildPlaceholder(tl("Claude is searching…"), ""));
+  map.set("searching", buildPlaceholder(tl("Searching…"), ""));
   map.set("result", buildPlaceholder(tl("Result"), ""));
   return map;
 }

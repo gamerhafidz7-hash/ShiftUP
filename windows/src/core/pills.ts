@@ -146,10 +146,17 @@ export const PILL_CATALOG: readonly PillDefinition[] = [
   // linked and turned on in Settings → Integrations → WhatsApp, off until then.
   { id: "integration_whatsapp", name: "WhatsApp", color: "#25D366", category: "service",
     subtitle: N_("Integration"), source: "n8n", support: "yes", connect: none },
+  // ── Coucou Personal Edition additions ──────────────────────────────────────
+  { id: "ai_deepseek", name: "DeepSeek", color: "#4D6BFE", category: "ai",
+    subtitle: N_("Chat"), source: "n8n", support: "yes", connect: key("deepseek-api-key") },
+  { id: "integration_ytmusic", name: "YouTube Music", color: "#FF0033", category: "service",
+    subtitle: N_("Integration"), source: "n8n", support: "windows", connect: none },
+  { id: "integration_crypto", name: "Crypto", color: "#F59E0B", category: "service",
+    subtitle: N_("Integration"), source: "n8n", support: "yes", connect: none },
 ];
 
 /** The always-on pill unless the user picks another workspace tool. */
-export const DEFAULT_MAIN_PILL = "integration_claude";
+export const DEFAULT_MAIN_PILL = "agent_antigravity";
 
 /** How many declared pills may sit next to the main one. */
 export const MAX_DECLARED = 4;

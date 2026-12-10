@@ -43,6 +43,8 @@ pub enum Cli {
     Codex,
     Cursor,
     Copilot,
+    OpenCode,
+    Hermes,
 }
 
 impl Cli {
@@ -54,6 +56,8 @@ impl Cli {
             Cli::Codex => "Codex CLI",
             Cli::Cursor => "Cursor CLI",
             Cli::Copilot => "Copilot CLI",
+            Cli::OpenCode => "OpenCode CLI",
+            Cli::Hermes => "Hermes CLI",
         }
     }
 
@@ -66,6 +70,8 @@ impl Cli {
             Cli::Codex => &["codex"],
             Cli::Cursor => &["cursor-agent", "agent"],
             Cli::Copilot => &["copilot"],
+            Cli::OpenCode => &["opencode"],
+            Cli::Hermes => &["hermes"],
         }
     }
 
@@ -78,6 +84,8 @@ impl Cli {
             Cli::Codex => "codex login",
             Cli::Cursor => "cursor-agent login",
             Cli::Copilot => "copilot",
+            Cli::OpenCode => "opencode",
+            Cli::Hermes => "hermes",
         }
     }
 
@@ -89,6 +97,8 @@ impl Cli {
             Cli::Codex => "https://developers.openai.com/codex/cli",
             Cli::Cursor => "https://cursor.com/cli",
             Cli::Copilot => "https://docs.github.com/copilot/how-tos/copilot-cli",
+            Cli::OpenCode => "https://opencode.ai",
+            Cli::Hermes => "https://hermes-agent.nousresearch.com",
         }
     }
 
@@ -99,7 +109,7 @@ impl Cli {
 }
 
 /// The providers listed under "Your AI subscriptions", in order.
-pub const PROVIDERS: [&str; 5] = ["anthropic", "google", "openai", "cursor", "copilot"];
+pub const PROVIDERS: [&str; 7] = ["anthropic", "google", "openai", "cursor", "copilot", "opencode", "hermes"];
 
 /// The tools that answer for `provider`, the preferred one first. Empty: API only.
 pub fn clis_for(provider: &str) -> &'static [Cli] {
@@ -109,13 +119,15 @@ pub fn clis_for(provider: &str) -> &'static [Cli] {
         "openai" => &[Cli::Codex],
         "cursor" => &[Cli::Cursor],
         "copilot" => &[Cli::Copilot],
+        "opencode" => &[Cli::OpenCode],
+        "hermes" => &[Cli::Hermes],
         _ => &[],
     }
 }
 
-/// Cursor and Copilot have no API here: they answer only through the subscription.
+/// Cursor, Copilot, OpenCode, and Hermes have no API key here: they answer only through the subscription/CLI.
 pub fn subscription_only(provider: &str) -> bool {
-    matches!(provider, "cursor" | "copilot")
+    matches!(provider, "cursor" | "copilot" | "opencode" | "hermes")
 }
 
 fn key_for(provider: &str) -> Option<&'static str> {
@@ -270,6 +282,18 @@ fn args(cli: Cli, r: &Request<'_>, prompt_arg: bool) -> Vec<OsString> {
                 out.extend(["--available-tools", "view"].map(String::from));
             }
         }
+        Cli::OpenCode => {
+            out.extend(["run", "--format", "json"].map(String::from));
+            if prompt_arg {
+                out.push(prompt);
+            }
+        }
+        Cli::Hermes => {
+            out.extend(["chat", "-q"].map(String::from));
+            if prompt_arg {
+                out.push(prompt);
+            }
+        }
     }
     if let Some(model) = model {
         out.extend(["--model".into(), model.to_string()]);
@@ -290,7 +314,7 @@ fn prompt_on_stdin(cli: Cli, exe: &Path) -> bool {
     match cli {
         Cli::Codex | Cli::Claude => true,
         Cli::Antigravity => false,
-        Cli::Gemini | Cli::Cursor | Cli::Copilot => shim,
+        Cli::Gemini | Cli::Cursor | Cli::Copilot | Cli::OpenCode | Cli::Hermes => shim,
     }
 }
 
@@ -346,7 +370,7 @@ fn parse(cli: Cli, stdout: &[u8], stderr: &[u8], success: bool) -> Result<String
         Cli::Claude | Cli::Cursor => parse_result_object(cli, stdout),
         Cli::Gemini | Cli::Antigravity => parse_response_object(cli, stdout, stderr),
         Cli::Codex => parse_codex_events(cli, stdout),
-        Cli::Copilot => {
+        Cli::Copilot | Cli::OpenCode | Cli::Hermes => {
             let text = String::from_utf8_lossy(stdout).trim().to_string();
             if success && !text.is_empty() { Ok(text) } else { Err(Failure::NoAnswer) }
         }
@@ -628,6 +652,16 @@ mod tests {
         assert_eq!(after(&strings(&args(Cli::Cursor, &model, true)), "--model").as_deref(), Some("m1"));
         let empty = Request { model: Some(""), ..request(true) };
         assert!(!strings(&args(Cli::Cursor, &empty, true)).contains(&"--model".to_string()));
+
+        let opencode = strings(&args(Cli::OpenCode, &request(true), true));
+        assert_eq!(&opencode[..3], ["run", "--format", "json"]);
+        assert!(opencode[3].contains("Hello?"));
+
+        let hermes = strings(&args(Cli::Hermes, &request(true), true));
+        assert_eq!(&hermes[..2], ["chat", "-q"]);
+        assert!(hermes[2].contains("Hello?"));
+        assert!(subscription_only("opencode"));
+        assert!(subscription_only("hermes"));
     }
 
     #[test]

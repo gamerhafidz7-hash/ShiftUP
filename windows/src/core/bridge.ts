@@ -10,6 +10,9 @@ import type { RecapHistory, RecapPrefs } from "../recap/summary";
 import type { SpotifyState } from "./spotify";
 import type { UpdateStatus } from "./update";
 import type { WaIslandView, WaSettingsView, WaTestResult } from "./whatsapp";
+import type {
+  ClipboardEntry, DailySnapshot, PrayerConfig, PrayerSchedule, ScheduleEvent, UserNote, WeatherInfo, YtMusicState,
+} from "./daily";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -533,7 +536,54 @@ export const Bridge = {
   updateInstall: () => call<void>("update_install"),
   /** The release's page on github.com. */
   updateOpenPage: () => call<void>("update_open_page"),
+  // ── Daily Productivity & System Modules ───────────────────────────────────
+  dailySnapshot: () => call<DailySnapshot>("daily_snapshot"),
+  dailyPrayerTimes: () => call<PrayerSchedule>("daily_prayer_times"),
+  dailyPrayerConfigSet: (config: PrayerConfig) => call<PrayerSchedule>("daily_prayer_config_set", { config }),
+  dailyWeatherRefresh: () => call<WeatherInfo>("daily_weather_refresh"),
+  dailyNotesList: () => call<UserNote[]>("daily_notes_list"),
+  dailyNotesSearch: (query: string) => call<UserNote[]>("daily_notes_search", { query }),
+  dailyNotesUpsert: (note: UserNote) => call<UserNote>("daily_notes_upsert", { note }),
+  dailyNotesDelete: (id: string) => call<boolean>("daily_notes_delete", { id }),
+  dailyNotesToggleCheck: (id: string, lineIndex: number) => call<UserNote | null>("daily_notes_toggle_check", { id, lineIndex }),
+  dailyScheduleList: () => call<ScheduleEvent[]>("daily_schedule_list"),
+  dailyScheduleUpsert: (event: ScheduleEvent) => call<ScheduleEvent>("daily_schedule_upsert", { event }),
+  dailyScheduleDelete: (id: string) => call<boolean>("daily_schedule_delete", { id }),
+  dailyScheduleToggleDone: (id: string) => call<boolean>("daily_schedule_toggle_done", { id }),
+  dailyClipboardList: (query?: string) => call<ClipboardEntry[]>("daily_clipboard_list", { query }),
+  dailyClipboardCopy: (id: string) => call<boolean>("daily_clipboard_copy", { id }),
+  dailyClipboardPin: (id: string) => call<boolean>("daily_clipboard_pin", { id }),
+  dailyClipboardDelete: (id: string) => call<boolean>("daily_clipboard_delete", { id }),
+  dailyYtMusicState: () => call<YtMusicState>("daily_ytmusic_state"),
+  dailyYtMusicControl: (action: "playPause" | "next" | "previous" | "seek", value?: number) =>
+    call<boolean>("daily_ytmusic_control", { action, value }),
+  dailyEvalMath: (expr: string) => call<number>("daily_eval_math", { expr }),
+  dailyMasterVolumeGet: () => call<number | null>("daily_master_volume_get"),
+  dailyMasterVolumeSet: (percent: number) => call<boolean>("daily_master_volume_set", { percent }),
+  dailyBrightnessGet: () => call<number>("daily_brightness_get"),
+  dailyBrightnessSet: (percent: number) => call<boolean>("daily_brightness_set", { percent }),
+  captureScreenAndAsk: (prompt: string) => call<string>("capture_screen_and_ask", { prompt }),
+  cryptoSnapshot: () => call<CryptoSnapshot>("crypto_snapshot"),
+  cryptoSetConfig: (exchange: string, currency: string, coins: string) =>
+    call<void>("crypto_set_config", { exchange, currency, coins }),
 };
+
+export interface CryptoQuote {
+  symbol: string;
+  price: number;
+  open24h: number;
+  changePct: number;
+  spark: number[];
+}
+
+export interface CryptoSnapshot {
+  exchange: string;
+  currency: string;
+  coins: string[];
+  quotes: CryptoQuote[];
+  missing: string[];
+  updatedAtMs: number;
+}
 
 export type SpotifyAction = "playPause" | "next" | "previous" | "seek" | "shuffle" | "repeat" | "volume";
 

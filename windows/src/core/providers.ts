@@ -6,9 +6,9 @@ import type { Settings } from "./state";
 import { N_ } from "../i18n/i18n";
 
 export type ProviderId =
-  | "anthropic" | "openai" | "google" | "openrouter"
+  | "anthropic" | "openai" | "google" | "deepseek" | "openrouter"
   | "ollama" | "lmstudio" | "custom"
-  | "cursor" | "copilot";
+  | "cursor" | "copilot" | "opencode" | "hermes";
 
 export interface ProviderDef {
   id: ProviderId;
@@ -26,7 +26,8 @@ export interface ProviderDef {
 
 export const PROVIDERS: readonly ProviderDef[] = [
   { id: "anthropic", name: "Anthropic", accent: "#E07950", key: "anthropic-api-key", urlField: null, defaultModel: "claude-opus-5", prefer: "opus" },
-  { id: "google", name: "Google", accent: "#4285F4", key: "google-api-key", urlField: null, defaultModel: "gemini-2.0-flash", prefer: "flash" },
+  { id: "google", name: "Google", accent: "#4285F4", key: "google-api-key", urlField: null, defaultModel: "gemini-4-hydrogen", prefer: "hydrogen" },
+  { id: "deepseek", name: "DeepSeek", accent: "#4D6BFE", key: "deepseek-api-key", urlField: null, defaultModel: "deepseek-chat", prefer: "chat" },
   { id: "openai", name: "OpenAI", accent: "#10A37F", key: "openai-api-key", urlField: null, defaultModel: "gpt-4o", prefer: "mini" },
   { id: "openrouter", name: "OpenRouter", accent: "#6467F2", key: "openrouter-api-key", urlField: null, defaultModel: "openrouter/auto", prefer: null },
   { id: "ollama", name: "Ollama", accent: "#FACC15", key: null, urlField: "ollamaUrl", defaultModel: "", prefer: null },
@@ -35,10 +36,12 @@ export const PROVIDERS: readonly ProviderDef[] = [
   // Only through the user's own subscription (cli_relay.rs): no key, no address.
   { id: "cursor", name: "Cursor", accent: "#A1A1AA", key: null, urlField: null, defaultModel: "", prefer: null },
   { id: "copilot", name: "GitHub Copilot", accent: "#8B5CF6", key: null, urlField: null, defaultModel: "", prefer: null },
+  { id: "opencode", name: "OpenCode", accent: "#4ADE80", key: null, urlField: null, defaultModel: "", prefer: null },
+  { id: "hermes", name: "Hermes", accent: "#C084FC", key: null, urlField: null, defaultModel: "", prefer: null },
 ];
 
 /** Answered only through the user's subscription, switched on in Settings → Chat. */
-export const SUBSCRIPTION_ONLY: readonly ProviderId[] = ["cursor", "copilot"];
+export const SUBSCRIPTION_ONLY: readonly ProviderId[] = ["cursor", "copilot", "opencode", "hermes"];
 
 /** Credential store entry of the custom server's optional key. */
 export const CUSTOM_SERVER_KEY = "openai-compatible-key";

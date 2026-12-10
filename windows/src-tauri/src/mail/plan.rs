@@ -333,6 +333,28 @@ pub fn mentioned(query: &str, senders: &[String], subjects: &[String], limit: us
     scored.into_iter().take(limit).map(|(i, _)| i).collect()
 }
 
+/// Generates an Outlook mail plan via Gemini (`gemini-4-neon`).
+/// Nothing executes until the user explicitly clicks Run on the returned plan card.
+pub async fn generate_with_gemini(
+    user_request: &str,
+    inbox_context: &str,
+) -> Result<(String, Option<Plan>, Option<String>), String> {
+    let prompt = if inbox_context.trim().is_empty() {
+        user_request.to_string()
+    } else {
+        format!("{user_request}\n\n{inbox_context}")
+    };
+    let reply = crate::gemini::interactions::complete(
+        crate::gemini::MODEL_DEEP,
+        INSTRUCTIONS,
+        &prompt,
+        Some("low"),
+        std::time::Duration::from_secs(30),
+    )
+    .await?;
+    Ok(extract(&reply))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -397,5 +419,22 @@ mod tests {
         let hits = mentioned("le mail de Martin avec les plans", &["Anne <a@x.fr>".into(), "Martin <m@archi.fr>".into(), "Paul".into()],
             &["Plans".into(), "Plans franchisés".into(), "Hello".into()], 3);
         assert_eq!(hits, vec![1, 0]);
+    }
+
+    #[test]
+    fn gemini_plan_blocks_delete_and_parses_valid_plan() {
+        let gemini_reply = "I can mark message 2 as read and draft a reply to message 1.\n\n```coucou-mail\n{\"summary\": \"Mark read and draft reply\", \"actions\": [{\"type\": \"read\", \"messages\": [2]}, {\"type\": \"reply\", \"message\": 1, \"body\": \"Thanks, received!\"}]}\n```";
+        let (prose, plan, err) = extract(gemini_reply);
+        assert!(err.is_none());
+        assert!(prose.contains("mark message 2"));
+        let p = plan.expect("plan should parse");
+        assert_eq!(p.steps.len(), 2);
+        assert_eq!(p.steps[0], Step::Sort(Action::MarkRead, vec![2]));
+        assert_eq!(p.steps[1], Step::Reply(1, "Thanks, received!".into()));
+
+        let bad_delete = "```coucou-mail\n{\"summary\": \"bad\", \"actions\": [{\"type\": \"delete\", \"messages\": [1]}]}\n```";
+        let (_, bad_plan, bad_err) = extract(bad_delete);
+        assert!(bad_plan.is_none());
+        assert!(bad_err.unwrap().contains("unknown type"));
     }
 }

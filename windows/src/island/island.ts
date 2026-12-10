@@ -47,7 +47,9 @@ const BOT_SIDE = 24;
 const HIT_MARGIN = 14;
 
 /** The views with a text field: the island takes the keyboard while one is on. */
-const TYPING_VIEWS: ReadonlySet<IslandViewName> = new Set(["prompt", "launch"]);
+const TYPING_VIEWS: ReadonlySet<IslandViewName> = new Set([
+  "prompt", "launch", "clipboard", "notes", "calendar", "agents", "settings",
+]);
 
 /** The three views the drop sequence owns; leaving them stops the engine. */
 const UPLOAD_VIEWS: ReadonlySet<IslandViewName> = new Set(["upload", "uploading", "choose"]);
@@ -134,7 +136,7 @@ export class Island {
   private botHoverStart = { x: 0, y: 0 };
 
   private confusedRecovery: number | null = null;
-  private prevViewBeforeConfused: IslandViewName = "overview";
+  private prevViewBeforeConfused: IslandViewName = "home";
   private lastSyncedView: IslandViewName | null = null;
 
   /** The launch greeting ended, or the island came out of hidden — two of the
@@ -493,7 +495,7 @@ export class Island {
     State.planDetailIsCodex = false;
     State.showingPlanDetail = true;
     this.fsm.forceHome();
-    this.expand("overview");
+    this.expand("home");
     State.notify();
   }
 
@@ -1567,6 +1569,8 @@ export class Island {
     this.scheduleClosedLife();
     Sound.setEnabled(State.settings.soundEnabled);
     Sound.setVolume(State.settings.soundVolume);
+    const opacity = Math.min(1, Math.max(0.75, State.settings.islandOpacity ?? 0.96));
+    document.documentElement.style.setProperty("--island-opacity", String(opacity));
     this.fsm.homeToPetitDelay = State.settings.autoCloseInterval;
     this.fsm.openOnHover = State.settings.openOnHover;
     State.notify();
